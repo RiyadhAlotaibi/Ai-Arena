@@ -1,0 +1,210 @@
+{
+  "name": "corporate",
+  "title": "Corporate network",
+  "description": "A mid-size company: public web, mail and VPN servers, employee workstations, a file server, a domain controller and the customer database.",
+  "max_ticks": 70,
+  "vulns": {
+    "web_rce": {
+      "name": "Remote code execution in an outdated web framework",
+      "technique": "T1190",
+      "chance": 0.45,
+      "grants": "user",
+      "noise": 0.5
+    },
+    "sqli": {
+      "name": "SQL injection in the login form",
+      "technique": "T1190",
+      "chance": 0.55,
+      "grants": "user",
+      "noise": 0.6
+    },
+    "vpn_bypass": {
+      "name": "VPN authentication bypass",
+      "technique": "T1133",
+      "chance": 0.3,
+      "grants": "user",
+      "noise": 0.3
+    },
+    "phishing": {
+      "name": "Phishing email with a malicious attachment",
+      "technique": "T1566.001",
+      "chance": 0.4,
+      "grants": "user",
+      "noise": 0.25,
+      "patchable": false
+    },
+    "smb_rce": {
+      "name": "Unpatched SMB remote code execution",
+      "technique": "T1210",
+      "chance": 0.5,
+      "grants": "root",
+      "noise": 0.7
+    },
+    "weak_rdp": {
+      "name": "Weak RDP password",
+      "technique": "T1110.001",
+      "chance": 0.35,
+      "grants": "user",
+      "noise": 0.65
+    },
+    "jndi": {
+      "name": "JNDI injection in a Java logging library",
+      "technique": "T1190",
+      "chance": 0.5,
+      "grants": "root",
+      "noise": 0.55
+    },
+    "kerberoast": {
+      "name": "Kerberoastable service account",
+      "technique": "T1558.003",
+      "chance": 0.45,
+      "grants": "root",
+      "noise": 0.4
+    },
+    "db_default": {
+      "name": "Default database credentials",
+      "technique": "T1078.001",
+      "chance": 0.6,
+      "grants": "root",
+      "noise": 0.3
+    }
+  },
+  "hosts": [
+    {
+      "name": "web01",
+      "zone": "dmz",
+      "os": "linux",
+      "value": 10,
+      "entry": true,
+      "vulns": [
+        "web_rce",
+        "sqli"
+      ],
+      "links": [
+        "app01"
+      ],
+      "creds_for": []
+    },
+    {
+      "name": "mail01",
+      "zone": "dmz",
+      "os": "windows",
+      "value": 8,
+      "entry": true,
+      "vulns": [
+        "phishing"
+      ],
+      "links": [
+        "ws01",
+        "ws02"
+      ],
+      "creds_for": []
+    },
+    {
+      "name": "vpn01",
+      "zone": "dmz",
+      "os": "linux",
+      "value": 8,
+      "entry": true,
+      "vulns": [
+        "vpn_bypass"
+      ],
+      "links": [
+        "ws01",
+        "file01"
+      ],
+      "creds_for": []
+    },
+    {
+      "name": "ws01",
+      "zone": "internal",
+      "os": "windows",
+      "value": 6,
+      "vulns": [
+        "weak_rdp"
+      ],
+      "links": [
+        "file01",
+        "dc01"
+      ],
+      "creds_for": [
+        "file01"
+      ]
+    },
+    {
+      "name": "ws02",
+      "zone": "internal",
+      "os": "windows",
+      "value": 6,
+      "vulns": [
+        "smb_rce"
+      ],
+      "links": [
+        "file01"
+      ],
+      "creds_for": [
+        "file01",
+        "dc01"
+      ]
+    },
+    {
+      "name": "app01",
+      "zone": "internal",
+      "os": "linux",
+      "value": 15,
+      "vulns": [
+        "jndi"
+      ],
+      "links": [
+        "db01"
+      ],
+      "creds_for": [
+        "db01"
+      ]
+    },
+    {
+      "name": "file01",
+      "zone": "internal",
+      "os": "windows",
+      "value": 15,
+      "vulns": [
+        "smb_rce"
+      ],
+      "links": [
+        "dc01"
+      ],
+      "creds_for": [
+        "dc01"
+      ]
+    },
+    {
+      "name": "dc01",
+      "zone": "crown",
+      "os": "windows",
+      "value": 40,
+      "vulns": [
+        "kerberoast"
+      ],
+      "links": [
+        "db01"
+      ],
+      "creds_for": [
+        "db01",
+        "file01",
+        "app01"
+      ]
+    },
+    {
+      "name": "db01",
+      "zone": "crown",
+      "os": "linux",
+      "value": 50,
+      "crown": true,
+      "vulns": [
+        "db_default"
+      ],
+      "links": [],
+      "creds_for": []
+    }
+  ]
+}

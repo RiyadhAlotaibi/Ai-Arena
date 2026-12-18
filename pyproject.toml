@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-arena"
+version = "0.1.0"
+description = "Attacker and defender AI agents battling on a simulated network: reinforcement learning, LLM agents, Elo ratings and a live battle dashboard."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Riyadh Alotaibi" }]
+requires-python = ">=3.10"
+keywords = ["ai-agents", "cybersecurity", "reinforcement-learning", "red-team", "blue-team", "mitre-attack"]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic>=0.80"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+ai-arena = "aiarena.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/RiyadhAlotaibi/Ai-Arena"
+
+[tool.setuptools.packages.find]
+include = ["aiarena*"]
+
+[tool.setuptools.package-data]
+aiarena = ["scenarios/*.json", "models/*.json", "static/*"]

@@ -1,0 +1,122 @@
+{
+  "name": "startup",
+  "title": "Startup",
+  "description": "A small product company: a public web app, a CI server, a developer laptop, a cloud account and the production database.",
+  "max_ticks": 45,
+  "vulns": {
+    "xss_admin": {
+      "name": "Stored XSS that steals an admin session",
+      "technique": "T1190",
+      "chance": 0.45,
+      "grants": "user",
+      "noise": 0.45
+    },
+    "exposed_ci": {
+      "name": "CI dashboard exposed without authentication",
+      "technique": "T1133",
+      "chance": 0.5,
+      "grants": "root",
+      "noise": 0.4
+    },
+    "phishing": {
+      "name": "Phishing link sent to a developer",
+      "technique": "T1566.002",
+      "chance": 0.4,
+      "grants": "user",
+      "noise": 0.25,
+      "patchable": false
+    },
+    "leaked_key": {
+      "name": "Cloud key committed to a public repository",
+      "technique": "T1552.001",
+      "chance": 0.55,
+      "grants": "root",
+      "noise": 0.2
+    },
+    "db_default": {
+      "name": "Default database credentials",
+      "technique": "T1078.001",
+      "chance": 0.6,
+      "grants": "root",
+      "noise": 0.3
+    }
+  },
+  "hosts": [
+    {
+      "name": "webapp",
+      "zone": "dmz",
+      "os": "linux",
+      "value": 12,
+      "entry": true,
+      "vulns": [
+        "xss_admin"
+      ],
+      "links": [
+        "ci01",
+        "proddb"
+      ],
+      "creds_for": []
+    },
+    {
+      "name": "ci01",
+      "zone": "dmz",
+      "os": "linux",
+      "value": 15,
+      "entry": true,
+      "vulns": [
+        "exposed_ci"
+      ],
+      "links": [
+        "laptop",
+        "proddb"
+      ],
+      "creds_for": [
+        "proddb"
+      ]
+    },
+    {
+      "name": "laptop",
+      "zone": "internal",
+      "os": "macos",
+      "value": 8,
+      "entry": true,
+      "vulns": [
+        "phishing"
+      ],
+      "links": [
+        "cloud"
+      ],
+      "creds_for": [
+        "ci01",
+        "cloud"
+      ]
+    },
+    {
+      "name": "cloud",
+      "zone": "internal",
+      "os": "cloud",
+      "value": 25,
+      "vulns": [
+        "leaked_key"
+      ],
+      "links": [
+        "proddb"
+      ],
+      "creds_for": [
+        "proddb"
+      ]
+    },
+    {
+      "name": "proddb",
+      "zone": "crown",
+      "os": "linux",
+      "value": 50,
+      "crown": true,
+      "vulns": [
+        "db_default"
+      ],
+      "links": [],
+      "creds_for": []
+    }
+  ]
+}

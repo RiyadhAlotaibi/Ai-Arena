@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Riyadh Alotaibi">
+<!-- Ai-Arena. Copyright (c) 2026 Riyadh Alotaibi. MIT License. https://github.com/RiyadhAlotaibi/Ai-Arena -->
+<title>Ai-Arena</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #060a07; --panel: #0c120e; --panel2: #111a14; --line: #1d2b21; --text: #e6edf3; --muted: #7d8a99;
+    --red: #c8f58a; --red-dim: #2a3a1c; --blue: #22c9a0; --blue-dim: #0d3329; --lime: #c8f58a; --amber: #8fd16a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 50% -200px, #101a12 0%, var(--bg) 60%); color: var(--text);
+         font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 24px; border-bottom: 1px solid var(--line);
+           background: rgba(6,10,7,.85); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(8px); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand h1 { margin: 0; font-size: 19px; letter-spacing: 3px; font-weight: 800; }
+  .brand h1 .r { color: var(--red); } .brand h1 .b { color: var(--blue); }
+  .brand small { color: var(--muted); display: block; font-size: 11.5px; letter-spacing: .4px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  label.ctl { display: flex; flex-direction: column; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; gap: 3px; }
+  select, input { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; }
+  select.red { border-color: var(--red-dim); } select.blue { border-color: var(--blue-dim); }
+  input[type=number] { width: 92px; }
+  button { background: linear-gradient(135deg, #c8f58a, #22c9a0); color: #07140b; border: 0; border-radius: 9px;
+           padding: 10px 18px; font-weight: 700; letter-spacing: .5px; cursor: pointer; align-self: flex-end; }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.ghost { background: var(--panel2); border: 1px solid var(--line); padding: 8px 12px; font-weight: 600; }
+  main { padding: 20px 24px 10px; display: grid; gap: 16px; max-width: 1500px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .panel h2 { margin: 0 0 12px; font-size: 11.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  #map { width: 100%; height: auto; display: block; }
+  .zone-label { fill: var(--muted); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .edge { stroke: #243041; stroke-width: 1.5; }
+  .node circle.body { fill: #151c25; stroke: #2b3747; stroke-width: 2; transition: all .25s; }
+  .node text { fill: var(--text); font-size: 12px; text-anchor: middle; pointer-events: none; }
+  .node text.sub { fill: var(--muted); font-size: 10px; }
+  .node.user circle.body { stroke: var(--amber); fill: #1c2614; }
+  .node.root circle.body { stroke: var(--red); fill: #2d4a17; filter: drop-shadow(0 0 10px rgba(200,245,138,.7)); }
+  .node.isolated circle.body { stroke: #56606c; stroke-dasharray: 4 4; fill: #0b0e12; }
+  .node.isolated text { fill: #56606c; }
+  .node .mon { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 2 5; opacity: 0; }
+  .node.monitored .mon { opacity: .9; animation: spin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .node .conf { fill: none; stroke: var(--blue); stroke-width: 3; opacity: 0; }
+  .node.confirmed .conf { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+  .node .crown { fill: var(--lime); font-size: 13px; }
+  .susp-bg { fill: #1a222c; } .susp { fill: var(--amber); transition: width .25s; }
+  .shot { stroke-width: 3; stroke-linecap: round; fill: none; }
+  .shot.red { stroke: var(--red); filter: drop-shadow(0 0 6px var(--red)); }
+  .shot.blue { stroke: var(--blue); filter: drop-shadow(0 0 6px var(--blue)); }
+  .ring { fill: none; stroke-width: 3; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 2px solid; }
+  .lg-user::before { border-color: var(--amber) !important; } .lg-root::before { border-color: var(--red) !important; background: #2d4a17; }
+  .lg-iso::before { border-color: #56606c !important; border-style: dashed !important; } .lg-mon::before { border-color: var(--blue) !important; border-style: dotted !important; }
+  .lg-conf::before { border-color: var(--blue) !important; background: var(--blue-dim); }
+  .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; }
+  .side-name { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; }
+  .side-name.r { color: var(--red); } .side-name.b { color: var(--blue); }
+  .big { font-size: 34px; font-weight: 800; }
+  .vs { color: var(--muted); font-weight: 700; padding: 0 10px; }
+  .agent-tag { color: var(--muted); font-size: 12px; }
+  .meter { margin-top: 12px; }
+  .meter .top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .bar { height: 8px; background: #1a222c; border-radius: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; transition: width .25s; border-radius: 6px; }
+  .bar .t { background: var(--lime); } .bar .x { background: var(--red); } .bar .d { background: var(--amber); }
+  .feed { height: 168px; overflow-y: auto; font-size: 12.5px; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .feed .item { border-left: 2px solid var(--line); padding: 2px 0 2px 9px; animation: fade .3s; }
+  .feed .item .why { color: var(--muted); font-size: 11.5px; display: block; }
+  .feed .item .tk { color: var(--muted); font-family: Consolas, monospace; font-size: 11px; margin-right: 6px; }
+  .feed .item .tech { font-family: Consolas, monospace; font-size: 11px; color: var(--lime); margin-left: 6px; }
+  .red-feed .item { border-color: var(--red); } .blue-feed .item { border-color: var(--blue); }
+  .red-feed .item.fail { opacity: .6; }
+  .alert-feed .item { border-color: var(--amber); } .alert-feed .item.fp { border-color: #56606c; color: var(--muted); }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .feeds { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  #banner { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
+            background: rgba(6,10,7,.78); border-radius: 14px; text-align: center; backdrop-filter: blur(2px); }
+  #banner.show { display: flex; animation: fade .4s; }
+  #banner .w { font-size: 40px; font-weight: 900; letter-spacing: 4px; }
+  #banner .why { color: var(--muted); margin-top: 6px; max-width: 460px; }
+  .lower { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 6px; border-bottom: 1px solid #161d26; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { font-size: 10.5px; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: .6px; }
+  .pill.attacker { background: var(--red-dim); color: var(--red); } .pill.defender { background: var(--blue-dim); color: var(--blue); }
+  .heat td { text-align: center; font-variant-numeric: tabular-nums; border: 1px solid var(--bg); }
+  .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+  .intro { color: var(--muted); font-size: 13px; margin: -4px 0 0; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 16px 28px; }
+  footer a { color: var(--lime); text-decoration: none; }
+  #err { color: var(--red); font-size: 12.5px; min-height: 18px; }
+  @media (max-width: 1100px) { .grid, .lower, .feeds { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <path d="M17 2 L30 7 V16 C30 24 24 30 17 32 C10 30 4 24 4 16 V7 Z" fill="none" stroke="#c8f58a" stroke-width="2"/>
+      <path d="M11 11 L23 23" stroke="#c8f58a" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M23 11 L11 23" stroke="#22c9a0" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+    <div><h1><span class="r">AI</span>-<span class="b">ARENA</span></h1><small>Attacker vs defender AI agents on a simulated network</small></div>
+  </div>
+  <div class="controls">
+    <label class="ctl">Network<select id="scenario"></select></label>
+    <label class="ctl">Attacker<select id="attacker" class="red"></select></label>
+    <label class="ctl">Defender<select id="defender" class="blue"></select></label>
+    <label class="ctl">Seed<input id="seed" type="number" min="0" placeholder="random"></label>
+    <label class="ctl">Speed<select id="speed"><option value="700">Slow</option><option value="320" selected>Normal</option><option value="110">Fast</option><option value="0">Instant</option></select></label>
+    <button id="start">START BATTLE</button>
+  </div>
+</header>
+
+<main>
+  <div id="err"></div>
+  <div class="grid">
+    <section class="panel">
+      <h2 id="map-title">Battlefield</h2>
+      <svg id="map" viewBox="0 0 900 440" role="img" aria-label="Network map"></svg>
+      <div class="legend">
+        <span class="lg-user">User access</span><span class="lg-root">Root access</span><span class="lg-conf">Confirmed by defender</span>
+        <span class="lg-mon">Monitored</span><span class="lg-iso">Isolated</span>
+      </div>
+      <div id="banner"><div class="w" id="banner-w"></div><div class="why" id="banner-why"></div>
+        <button class="ghost" id="again" style="margin-top:16px">Run again</button></div>
+    </section>
+    <section class="panel">
+      <h2>Match</h2>
+      <div class="score">
+        <div><div class="side-name r">Attacker</div><div class="big" id="red-score">0</div><div class="agent-tag" id="red-agent">-</div></div>
+        <div class="vs">VS</div>
+        <div><div class="side-name b">Defender</div><div class="big" id="blue-score">200</div><div class="agent-tag" id="blue-agent">-</div></div>
+      </div>
+      <div class="meter"><div class="top"><span>Time</span><span id="tick-t">0 / 0</span></div><div class="bar"><i class="t" id="tick-bar"></i></div></div>
+      <div class="meter"><div class="top"><span>Data stolen from the crown jewel</span><span id="exfil-t">0%</span></div><div class="bar"><i class="x" id="exfil-bar"></i></div></div>
+      <div class="meter"><div class="top"><span>Business downtime (attacker wins at 60)</span><span id="down-t">0</span></div><div class="bar"><i class="d" id="down-bar"></i></div></div>
+      <p class="intro" id="scenario-desc" style="margin-top:14px"></p>
+    </section>
+  </div>
+
+  <div class="feeds">
+    <section class="panel"><h2 style="color:var(--red)">Attacker moves</h2><div class="feed red-feed" id="red-feed"></div></section>
+    <section class="panel"><h2 style="color:var(--blue)">Defender moves</h2><div class="feed blue-feed" id="blue-feed"></div></section>
+    <section class="panel"><h2 style="color:var(--amber)">SOC alerts</h2><div class="feed alert-feed" id="alert-feed"></div></section>
+  </div>
+
+  <div class="lower">
+    <section class="panel"><h2>Elo leaderboard</h2><div id="board"><div class="empty">Run: ai-arena tournament --save</div></div></section>
+    <section class="panel"><h2>Attacker win rate by matchup</h2><div id="heat"><div class="empty">No tournament yet</div></div></section>
+    <section class="panel"><h2>Self-play training curve</h2><canvas id="curve" height="170"></canvas><div id="curve-empty" class="empty" style="display:none">Run: ai-arena train</div></section>
+  </div>
+</main>
+<footer>Ai-Arena, built by <a href="https://github.com/RiyadhAlotaibi" target="_blank" rel="noopener">Riyadh Alotaibi</a>. &copy; 2026 Riyadh Alotaibi. Released under the MIT License.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const ZONES = [["internet", "Internet"], ["dmz", "DMZ"], ["internal", "Internal"], ["crown", "Crown jewels"]];
+let scenarios = {}, pos = {}, nodes = {}, timer = null, lastRequest = null;
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function div(cls, text) { const d = document.createElement("div"); d.className = cls; if (text !== undefined) d.textContent = text; return d; }
+function span(cls, text) { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; }
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  if (!res.ok) { let msg = res.statusText; try { msg = (await res.json()).detail || msg; } catch {} throw new Error(msg); }
+  return res.json();
+}
+
+function drawMap(sc) {
+  const svg = $("map"); svg.replaceChildren(); pos = {}; nodes = {};
+  const colX = { internet: 70, dmz: 300, internal: 540, crown: 780 };
+  ZONES.forEach(([z, label]) => {
+    const t = el("text", { x: colX[z], y: 26, class: "zone-label", "text-anchor": "middle" }, svg); t.textContent = label;
+  });
+  const byZone = { internet: [{ name: "internet" }] };
+  sc.hosts.forEach((h) => (byZone[h.zone] = byZone[h.zone] || []).push(h));
+  for (const [z, list] of Object.entries(byZone)) {
+    const gap = 380 / list.length;
+    list.forEach((h, i) => (pos[h.name] = { x: colX[z], y: 60 + gap * i + gap / 2 - 10 }));
+  }
+  const edges = el("g", {}, svg);
+  sc.hosts.forEach((h) => {
+    if (h.entry) el("line", { x1: pos.internet.x, y1: pos.internet.y, x2: pos[h.name].x, y2: pos[h.name].y, class: "edge", "stroke-dasharray": "3 5" }, edges);
+    h.links.forEach((l) => el("line", { x1: pos[h.name].x, y1: pos[h.name].y, x2: pos[l].x, y2: pos[l].y, class: "edge" }, edges));
+  });
+  el("g", { id: "fx" }, svg);
+  const inet = el("g", { class: "node", transform: `translate(${pos.internet.x},${pos.internet.y})` }, svg);
+  el("circle", { r: 30, class: "body", style: "stroke:#c8f58a55" }, inet);
+  const it = el("text", { y: 4 }, inet); it.textContent = "attacker";
+  sc.hosts.forEach((h) => {
+    const g = el("g", { class: "node", transform: `translate(${pos[h.name].x},${pos[h.name].y})` }, svg);
+    el("circle", { r: 36, class: "mon" }, g);
+    el("circle", { r: 31, class: "conf" }, g);
+    el("circle", { r: 28, class: "body" }, g);
+    const name = el("text", { y: 1 }, g); name.textContent = h.name;
+    const sub = el("text", { y: 15, class: "sub" }, g); sub.textContent = h.os;
+    if (h.crown) { const c = el("text", { y: -36, class: "crown" }, g); c.textContent = "TARGET"; }
+    el("rect", { x: -26, y: 38, width: 52, height: 4, rx: 2, class: "susp-bg" }, g);
+    const bar = el("rect", { x: -26, y: 38, width: 0, height: 4, rx: 2, class: "susp" }, g);
+    const patch = el("text", { y: 54, class: "sub" }, g);
+    const title = el("title", {}, g); title.textContent = `${h.name} (${h.zone}, value ${h.value})\n` + h.vulns.map((v) => `${v.technique} ${v.name}`).join("\n");
+    nodes[h.name] = { g, bar, patch, host: h };
+  });
+}
+
+function shot(from, to, side) {
+  const fx = $("fx"); if (!fx || !pos[to]) return;
+  const a = pos[from] || pos.internet, b = pos[to];
+  const line = el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: `shot ${side}` }, fx);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  line.style.strokeDasharray = len; line.style.strokeDashoffset = len;
+  line.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0, opacity: 1 }, { opacity: 0 }], { duration: 650, easing: "ease-out" });
+  setTimeout(() => line.remove(), 680);
+}
+function ring(host, color) {
+  const fx = $("fx"); if (!fx || !pos[host]) return;
+  const c = el("circle", { cx: pos[host].x, cy: pos[host].y, r: 30, class: "ring", stroke: color }, fx);
+  c.animate([{ r: 30, opacity: 1 }, { r: 52, opacity: 0 }], { duration: 650, easing: "ease-out" });
+  setTimeout(() => c.remove(), 680);
+}
+
+function renderState(state, sc) {
+  for (const [name, s] of Object.entries(state.hosts)) {
+    const n = nodes[name]; if (!n) continue;
+    n.g.classList.toggle("user", s.access === 1); n.g.classList.toggle("root", s.access === 2);
+    n.g.classList.toggle("isolated", s.isolated); n.g.classList.toggle("monitored", s.monitored);
+    n.g.classList.toggle("confirmed", s.confirmed);
+    n.bar.setAttribute("width", Math.min(52, s.suspicion * 17));
+    n.patch.textContent = s.patched.length ? `${s.patched.length}/${n.host.vulns.length} patched` : "";
+  }
+  $("red-score").textContent = Math.round(state.attacker_score);
+  $("blue-score").textContent = Math.round(state.defender_score);
+  $("tick-t").textContent = `${state.tick} / ${sc.max_ticks}`;
+  $("tick-bar").style.width = `${(100 * state.tick) / sc.max_ticks}%`;
+  $("exfil-t").textContent = `${Math.round(state.exfil * 100)}%`;
+  $("exfil-bar").style.width = `${state.exfil * 100}%`;
+  const down = 200 - state.attacker_score - state.defender_score;
+  const downtime = Math.max(0, Math.round(down));
+  $("down-t").textContent = downtime;
+  $("down-bar").style.width = `${Math.min(100, (downtime / 60) * 100)}%`;
+}
+
+function feedItem(feedId, tick, text, why, tech, cls) {
+  const item = div("item" + (cls ? " " + cls : ""));
+  item.appendChild(span("tk", `T${tick}`));
+  item.appendChild(document.createTextNode(text));
+  if (tech) item.appendChild(span("tech", tech));
+  if (why) item.appendChild(span("why", why));
+  const feed = $(feedId); feed.prepend(item);
+  while (feed.children.length > 60) feed.lastChild.remove();
+}
+
+let origin = {};
+function playFrame(frame, sc) {
+  const a = frame.attacker, d = frame.defender;
+  if (a && a.target) {
+    const footholds = Object.entries(frame.state.hosts).filter(([, s]) => s.access > 0).map(([n]) => n);
+    const near = footholds.find((f) => nodes[f] && (nodes[f].host.links.includes(a.target) || (nodes[a.target] && nodes[a.target].host.links.includes(f))));
+    if (a.kind === "scan" || a.kind === "exploit" || a.kind === "lateral") shot(near || "internet", a.target, "red");
+    else ring(a.target, "#c8f58a");
+  }
+  if (d && d.target) ring(d.target, "#22c9a0");
+  if (a) feedItem("red-feed", frame.tick, a.text, a.reason, a.technique, a.success ? "" : "fail");
+  if (d) feedItem("blue-feed", frame.tick, d.text, d.reason);
+  frame.alerts.forEach((al) => feedItem("alert-feed", al.tick + 1, `${al.severity.toUpperCase()} on ${al.host}: ${al.text}`, al.real ? "" : "false positive", al.technique, al.real ? "" : "fp"));
+  renderState(frame.state, sc);
+}
+
+function showBanner(result) {
+  const red = result.winner === "attacker";
+  $("banner-w").textContent = red ? "ATTACKER WINS" : "DEFENDER WINS";
+  $("banner-w").style.color = red ? "var(--red)" : "var(--blue)";
+  $("banner-why").textContent = `${result.reason}. ${result.ticks} ticks, seed ${result.seed}.`;
+  $("banner").classList.add("show");
+}
+
+async function startBattle(reuseSeed) {
+  clearInterval(timer); $("err").textContent = ""; $("banner").classList.remove("show");
+  ["red-feed", "blue-feed", "alert-feed"].forEach((id) => $(id).replaceChildren());
+  const body = { scenario: $("scenario").value, attacker: $("attacker").value, defender: $("defender").value };
+  const seedVal = $("seed").value.trim();
+  if (seedVal !== "") body.seed = Number(seedVal);
+  else if (reuseSeed && lastRequest) body.seed = undefined;
+  $("start").disabled = true; $("start").textContent = body.attacker === "llm" || body.defender === "llm" ? "AI THINKING..." : "LOADING...";
+  try {
+    const result = await api("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    lastRequest = body;
+    const sc = result.scenario_info;
+    drawMap(sc);
+    $("red-agent").textContent = result.attacker; $("blue-agent").textContent = result.defender;
+    $("map-title").textContent = `Battlefield: ${sc.title}`;
+    $("scenario-desc").textContent = sc.description;
+    renderState(result.frames[0].state, sc);
+    const delay = Number($("speed").value);
+    let i = 1;
+    const step = () => {
+      if (i >= result.frames.length) { clearInterval(timer); showBanner(result); return; }
+      playFrame(result.frames[i++], sc);
+    };
+    if (delay === 0) { while (i < result.frames.length) step(); step(); }
+    else timer = setInterval(step, delay);
+  } catch (e) {
+    $("err").textContent = `Battle failed: ${e.message}`;
+  } finally {
+    $("start").disabled = false; $("start").textContent = "START BATTLE";
+  }
+}
+
+function renderLeaderboard(data) {
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  ["#", "Agent", "Side", "Elo", "Win rate"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.appendChild(th); });
+  const tb = table.createTBody();
+  data.leaderboard.forEach((r, i) => {
+    const row = tb.insertRow();
+    row.insertCell().textContent = i + 1;
+    const name = row.insertCell(); name.textContent = r.agent; name.style.fontWeight = 600;
+    row.insertCell().appendChild(span(`pill ${r.side}`, r.side));
+    const elo = row.insertCell(); elo.className = "num"; elo.textContent = r.elo;
+    const wr = row.insertCell(); wr.className = "num"; wr.textContent = `${(r.win_rate * 100).toFixed(1)}%`;
+  });
+  $("board").replaceChildren(table);
+
+  const agents = Object.keys(data.matrix);
+  const heat = document.createElement("table"); heat.className = "heat";
+  const hr = heat.createTHead().insertRow();
+  const corner = document.createElement("th"); corner.textContent = "Attacker \\ Defender"; hr.appendChild(corner);
+  const blues = [...new Set(agents.flatMap((a) => Object.keys(data.matrix[a])))];
+  blues.forEach((b) => { const th = document.createElement("th"); th.textContent = b; th.style.color = "var(--blue)"; th.style.textAlign = "center"; hr.appendChild(th); });
+  const hb = heat.createTBody();
+  agents.forEach((a) => {
+    const row = hb.insertRow();
+    const th = document.createElement("th"); th.textContent = a; th.style.color = "var(--red)"; row.appendChild(th);
+    blues.forEach((b) => {
+      const cell = row.insertCell(); const rate = data.matrix[a][b].attacker_win_rate;
+      cell.textContent = `${Math.round(rate * 100)}%`;
+      cell.style.background = `color-mix(in srgb, var(--red) ${Math.round(rate * 70)}%, var(--blue-dim))`;
+    });
+  });
+  const note = div("intro", `${data.games_per_pairing} games per matchup across ${data.scenarios.join(", ")}.`); note.style.marginTop = "10px";
+  $("heat").replaceChildren(heat, note);
+}
+
+function renderCurve(data) {
+  const ctx = $("curve");
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: data.curve.map((p) => p.episode),
+      datasets: [
+        { label: "Learned attacker vs expert defender", data: data.curve.map((p) => p.red_vs_heuristic * 100), borderColor: "#c8f58a", backgroundColor: "#c8f58a", tension: .3, pointRadius: 2 },
+        { label: "Learned defender vs expert attacker", data: data.curve.map((p) => p.blue_vs_heuristic * 100), borderColor: "#22c9a0", backgroundColor: "#22c9a0", tension: .3, pointRadius: 2 },
+        { label: "Expert attacker vs expert defender", data: data.curve.map(() => data.heuristic_baseline.red * 100), borderColor: "#7d8a99", borderDash: [5, 5], pointRadius: 0 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 100, ticks: { color: "#7d8a99", callback: (v) => v + "%" }, grid: { color: "#1a222c" } },
+                x: { ticks: { color: "#7d8a99", maxTicksLimit: 8 }, grid: { display: false }, title: { display: true, text: "Self-play episodes", color: "#7d8a99" } } },
+      plugins: { legend: { labels: { color: "#c9d3dd", boxWidth: 10, font: { size: 11 } } } },
+    },
+  });
+  ctx.parentElement.style.height = "260px";
+}
+
+async function init() {
+  const [scs, agents] = await Promise.all([api("/api/scenarios"), api("/api/agents")]);
+  scs.forEach((s) => { scenarios[s.name] = s; $("scenario").add(new Option(`${s.title} (${s.hosts.length} hosts)`, s.name)); });
+  $("scenario").value = scenarios.corporate ? "corporate" : scs[0].name;
+  for (const side of ["attacker", "defender"]) {
+    agents.forEach((a) => { const o = new Option(a.available ? a.name : `${a.name} (unavailable)`, a.name); o.disabled = !a.available; o.title = a.description; $(side).add(o); });
+    $(side).value = agents.find((a) => a.name === "q" && a.available) ? "q" : "heuristic";
+  }
+  const sc = scenarios[$("scenario").value];
+  drawMap(sc); $("scenario-desc").textContent = sc.description; $("map-title").textContent = `Battlefield: ${sc.title}`;
+  $("scenario").onchange = () => { const s = scenarios[$("scenario").value]; drawMap(s); $("scenario-desc").textContent = s.description; $("map-title").textContent = `Battlefield: ${s.title}`; };
+  $("start").onclick = () => startBattle(false);
+  $("again").onclick = () => startBattle(true);
+  api("/api/leaderboard").then(renderLeaderboard).catch(() => {});
+  api("/api/training").then(renderCurve).catch(() => { $("curve").style.display = "none"; $("curve-empty").style.display = "block"; });
+}
+init().catch((e) => ($("err").textContent = `Could not load: ${e.message}`));
+</script>
+</body>
+</html>

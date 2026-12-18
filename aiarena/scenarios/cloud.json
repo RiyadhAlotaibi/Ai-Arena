@@ -1,0 +1,154 @@
+{
+  "name": "cloud",
+  "title": "Cloud native",
+  "description": "A Kubernetes platform: an API gateway, a CI runner, worker nodes, a secrets vault and an object store holding customer data.",
+  "max_ticks": 60,
+  "vulns": {
+    "ssrf": {
+      "name": "Server-side request forgery in the API gateway",
+      "technique": "T1190",
+      "chance": 0.45,
+      "grants": "user",
+      "noise": 0.45
+    },
+    "metadata": {
+      "name": "Instance metadata service reachable from pods",
+      "technique": "T1552.005",
+      "chance": 0.55,
+      "grants": "root",
+      "noise": 0.35
+    },
+    "container_escape": {
+      "name": "Privileged container escape",
+      "technique": "T1611",
+      "chance": 0.4,
+      "grants": "root",
+      "noise": 0.6
+    },
+    "poisoned_pipeline": {
+      "name": "Poisoned CI pipeline from a public fork",
+      "technique": "T1195.002",
+      "chance": 0.35,
+      "grants": "user",
+      "noise": 0.3
+    },
+    "vault_token": {
+      "name": "Long-lived vault token in environment variables",
+      "technique": "T1552.001",
+      "chance": 0.5,
+      "grants": "root",
+      "noise": 0.3
+    },
+    "public_bucket": {
+      "name": "Bucket policy allows any authenticated principal",
+      "technique": "T1530",
+      "chance": 0.6,
+      "grants": "root",
+      "noise": 0.25
+    },
+    "leaked_token": {
+      "name": "Developer token leaked in a public paste",
+      "technique": "T1552.001",
+      "chance": 0.25,
+      "grants": "user",
+      "noise": 0.3,
+      "patchable": false
+    }
+  },
+  "hosts": [
+    {
+      "name": "gateway",
+      "zone": "dmz",
+      "os": "linux",
+      "value": 12,
+      "entry": true,
+      "vulns": [
+        "ssrf"
+      ],
+      "links": [
+        "node1",
+        "node2"
+      ],
+      "creds_for": []
+    },
+    {
+      "name": "runner",
+      "zone": "dmz",
+      "os": "linux",
+      "value": 10,
+      "entry": true,
+      "vulns": [
+        "poisoned_pipeline",
+        "leaked_token"
+      ],
+      "links": [
+        "node2",
+        "vault"
+      ],
+      "creds_for": [
+        "node2"
+      ]
+    },
+    {
+      "name": "node1",
+      "zone": "internal",
+      "os": "linux",
+      "value": 15,
+      "vulns": [
+        "metadata",
+        "container_escape"
+      ],
+      "links": [
+        "vault"
+      ],
+      "creds_for": [
+        "vault"
+      ]
+    },
+    {
+      "name": "node2",
+      "zone": "internal",
+      "os": "linux",
+      "value": 15,
+      "vulns": [
+        "container_escape"
+      ],
+      "links": [
+        "vault",
+        "bucket"
+      ],
+      "creds_for": [
+        "bucket"
+      ]
+    },
+    {
+      "name": "vault",
+      "zone": "crown",
+      "os": "vault",
+      "value": 35,
+      "vulns": [
+        "vault_token"
+      ],
+      "links": [
+        "bucket"
+      ],
+      "creds_for": [
+        "bucket",
+        "node1",
+        "node2"
+      ]
+    },
+    {
+      "name": "bucket",
+      "zone": "crown",
+      "os": "storage",
+      "value": 50,
+      "crown": true,
+      "vulns": [
+        "public_bucket"
+      ],
+      "links": [],
+      "creds_for": []
+    }
+  ]
+}

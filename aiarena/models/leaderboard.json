@@ -1,0 +1,111 @@
+{
+ "games_per_pairing": 120,
+ "scenarios": [
+  "cloud",
+  "corporate",
+  "startup"
+ ],
+ "leaderboard": [
+  {
+   "agent": "heuristic",
+   "side": "defender",
+   "elo": 1257,
+   "games": 360,
+   "wins": 229,
+   "win_rate": 0.636
+  },
+  {
+   "agent": "q",
+   "side": "attacker",
+   "elo": 1205,
+   "games": 360,
+   "wins": 281,
+   "win_rate": 0.781
+  },
+  {
+   "agent": "heuristic",
+   "side": "attacker",
+   "elo": 1115,
+   "games": 360,
+   "wins": 248,
+   "win_rate": 0.689
+  },
+  {
+   "agent": "q",
+   "side": "defender",
+   "elo": 1101,
+   "games": 360,
+   "wins": 168,
+   "win_rate": 0.467
+  },
+  {
+   "agent": "random",
+   "side": "attacker",
+   "elo": 894,
+   "games": 360,
+   "wins": 154,
+   "win_rate": 0.428
+  },
+  {
+   "agent": "random",
+   "side": "defender",
+   "elo": 428,
+   "games": 360,
+   "wins": 0,
+   "win_rate": 0.0
+  }
+ ],
+ "matrix": {
+  "random": {
+   "random": {
+    "games": 120,
+    "attacker_wins": 120,
+    "attacker_win_rate": 1.0
+   },
+   "heuristic": {
+    "games": 120,
+    "attacker_wins": 4,
+    "attacker_win_rate": 0.033
+   },
+   "q": {
+    "games": 120,
+    "attacker_wins": 30,
+    "attacker_win_rate": 0.25
+   }
+  },
+  "heuristic": {
+   "random": {
+    "games": 120,
+    "attacker_wins": 120,
+    "attacker_win_rate": 1.0
+   },
+   "heuristic": {
+    "games": 120,
+    "attacker_wins": 64,
+    "attacker_win_rate": 0.533
+   },
+   "q": {
+    "games": 120,
+    "attacker_wins": 64,
+    "attacker_win_rate": 0.533
+   }
+  },
+  "q": {
+   "random": {
+    "games": 120,
+    "attacker_wins": 120,
+    "attacker_win_rate": 1.0
+   },
+   "heuristic": {
+    "games": 120,
+    "attacker_wins": 63,
+    "attacker_win_rate": 0.525
+   },
+   "q": {
+    "games": 120,
+    "attacker_wins": 98,
+    "attacker_win_rate": 0.817
+   }
+  }
+ }
+}
